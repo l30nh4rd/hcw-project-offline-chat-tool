@@ -14,7 +14,8 @@ public class Server implements Runnable {
         this.port = port;
     }
 
-    public void start(){
+    public void start() throws IOException{
+        serverSocket = new ServerSocket(port);
         Thread serverThread = new Thread(this);
         serverThread.setDaemon(true);
         serverThread.start();
@@ -22,11 +23,10 @@ public class Server implements Runnable {
 
     @Override
     public void run() {
-        try (ServerSocket socket = new ServerSocket(port)) {
-            serverSocket = socket;
+        try (ServerSocket socket = serverSocket) {
             System.out.println("Server started on port: " + port);
             while (true) {
-                ClientHandler client = new ClientHandler(serverSocket.accept()); // accept incoming client connection
+                ClientHandler client = new ClientHandler(socket.accept()); // accept incoming client connection
                 Thread clientThread = new Thread(client);
                 clientThread.setDaemon(true);
                 clientThread.start();
@@ -46,6 +46,9 @@ public class Server implements Runnable {
         }
     }
     
+    public boolean isRunning() {
+        return serverSocket != null && !serverSocket.isClosed();
+    }
 
     private class ClientHandler implements Runnable { // handle client connection in aseparate thread
         private final Socket socket;
